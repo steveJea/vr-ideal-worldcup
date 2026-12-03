@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "vr-wcup-preview",
+  // Live Worker for wcup.mbbs.kr. The hostname is attached in the Cloudflare
+  // dashboard (Workers custom domain), not here. Do not add a routes or
+  // custom_domain entry for that host.
+  "name": "vr-ideal-worldcup",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-11-19",
   "compatibility_flags": ["nodejs_compat"],
@@ -16,21 +19,23 @@
       "head_sampling_rate": 1
     }
   },
-  // Preview only. Do not add a route or custom domain for wcup.mbbs.kr.
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": ["/", "/index.html", "/api/*", "/r", "/r/*"]
+    "run_worker_first": ["/", "/index.html", "/memory.html", "/api/*", "/r", "/r/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "vr-wcup-ranking",
+      // Public D1 id of the live ranking database. Not a secret.
+      "database_id": "f3367b6c-69e2-4c8b-b470-29472c6a24c3",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
+    // RATE_SALT is a public rate-limit pepper already used in production, not a credential.
     "RATE_SALT": "vr-wcup-public-rate-v1",
     "MIN_RUN_MS": "2500",
     "RUNS_PER_HOUR": "30",

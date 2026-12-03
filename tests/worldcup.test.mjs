@@ -8,6 +8,8 @@ import { bracketSize, choose, currentPair, matchProgress, roundName, startBracke
 import { createRun, getRanking, recordWin } from "../worker/src/store.ts";
 import { renderSharePage } from "../worker/src/share-page.ts";
 import { isHeroineId, isUuid, rateBucket } from "../worker/src/validate.ts";
+import { ASSET_VERSION, withAssetVersion } from "../js/asset-version.js";
+import { portraitUrl } from "../js/share.js";
 
 const zero = () => 0;
 
@@ -199,11 +201,13 @@ test("share page shows the heroine and not an age", () => {
       age: "97",
     },
     origin: "https://preview.example",
-    image: "https://preview.example/img/og/10127.jpg",
-    portrait: "https://preview.example/img/bt_img/10127.webp",
+    image: withAssetVersion("https://preview.example/img/og/10127.jpg"),
+    portrait: withAssetVersion("https://preview.example/img/bt_img/10127.webp"),
   });
   assert.match(html, /내 최애 히로인 — 박인영/);
-  assert.match(html, /property="og:image" content="https:\/\/preview\.example\/img\/og\/10127\.jpg"/);
+  assert.match(html, new RegExp(`property="og:image" content="https://preview\\.example/img/og/10127\\.jpg\\?v=${ASSET_VERSION}"`));
+  assert.match(html, new RegExp(`/img/bt_img/10127\\.webp\\?v=${ASSET_VERSION}`));
+  assert.match(html, new RegExp(`/css/app\\.css\\?v=${ASSET_VERSION}`));
   assert.match(html, /이상형 월드컵 보기/);
   assert.equal(html.includes("97"), false);
   assert.equal(html.includes("나이"), false);
@@ -230,8 +234,8 @@ test("rate limit key does not keep the address", async () => {
 
 test("title visual features 임유리 without changing ranking code", () => {
   const html = readFileSync("index.html", "utf8");
-  assert.match(html, /img\/teaser\/title\.webp\?v=3/);
-  assert.match(html, /img\/teaser\/og\.jpg\?v=3/);
+  assert.match(html, /img\/teaser\/title\.webp\?v=__ASSET_V__/);
+  assert.match(html, /img\/teaser\/og\.jpg\?v=__ASSET_V__/);
   assert.match(html, /summary_large_image/);
   assert.match(html, /og:image:width" content="1200"/);
   assert.match(html, /og:image:height" content="630"/);
@@ -263,4 +267,19 @@ test("new public copy avoids blocked phrases", () => {
       assert.equal(text.includes(phrase), false, `${file} contains ${phrase}`);
     }
   }
+});
+
+test("asset version is one value used for portraits, previews, and HTML placeholders", () => {
+  assert.match(ASSET_VERSION, /^[0-9A-Za-z]+$/);
+  assert.equal(portraitUrl("10125"), `img/bt_img/10125.webp?v=${ASSET_VERSION}`);
+  assert.equal(withAssetVersion("https://wcup.mbbs.kr/img/og/10125.jpg"), `https://wcup.mbbs.kr/img/og/10125.jpg?v=${ASSET_VERSION}`);
+  const home = readFileSync("index.html", "utf8");
+  const memory = readFileSync("memory.html", "utf8");
+  assert.match(home, /\?v=__ASSET_V__/);
+  assert.equal(home.includes("?v=3"), false);
+  assert.match(memory, /img\/bt_img\/\$\{p\.id\}\.webp\?v=__ASSET_V__/);
+  assert.match(memory, /img\/og\.jpg\?v=__ASSET_V__/);
+  const worker = readFileSync("worker/src/index.ts", "utf8");
+  assert.match(worker, /withAssetVersion/);
+  assert.match(worker, /replaceAll\("__ASSET_V__", ASSET_VERSION\)/);
 });

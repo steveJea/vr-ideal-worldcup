@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Temporary preview only (npm run deploy:preview). Does not touch the live
+  // Worker vr-ideal-worldcup or wcup.mbbs.kr.
+  "name": "vr-wcup-preview",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/", "/index.html", "/memory.html", "/api/*", "/r", "/r/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vr-wcup-ranking",
+      // No database_id: the first preview deploy creates a separate D1 database.
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "RATE_SALT": "vr-wcup-public-rate-v1",
+    "MIN_RUN_MS": "2500",
+    "RUNS_PER_HOUR": "30",
+    "WINS_PER_HOUR": "40",
+    "WINDOW_MS": "3600000",
+    "RUN_TTL_MS": "21600000"
+  }
+}

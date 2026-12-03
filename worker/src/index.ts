@@ -3,6 +3,7 @@ import { fromD1 } from "./d1";
 import { renderMissingPage, renderSharePage, type ShareHeroine } from "./share-page";
 import { createRun, getRanking, recordWin } from "./store";
 import { isHeroineId, isUuid, rateBucket } from "./validate";
+import { ASSET_VERSION, withAssetVersion } from "../../js/asset-version.js";
 
 interface CatalogEntry extends ShareHeroine {
   gender: string;
@@ -56,19 +57,23 @@ function html(body: string, status = 200): Response {
 
 async function imageFor(request: Request, env: Env, id: string): Promise<string> {
   const origin = new URL(request.url).origin;
+  // Probe the asset path without a query string so routing stays a plain file lookup.
   const jpg = `/img/og/${id}.jpg`;
   const probe = await env.ASSETS.fetch(new Request(new URL(jpg, origin)));
   await probe.body?.cancel();
-  if (probe.ok) return `${origin}${jpg}`;
-  return `${origin}/img/bt_img/${id}.webp`;
+  if (probe.ok) return withAssetVersion(`${origin}${jpg}`);
+  return withAssetVersion(`${origin}/img/bt_img/${id}.webp`);
 }
 
-async function rewriteHome(request: Request, env: Env): Promise<Response> {
+async function rewritePage(request: Request, env: Env, pathname: string): Promise<Response> {
   const assetUrl = new URL(request.url);
-  assetUrl.pathname = "/index.html";
+  assetUrl.pathname = pathname;
+  assetUrl.search = "";
   const response = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
   if (!response.ok) return response;
-  const page = (await response.text()).replaceAll("__ORIGIN__", new URL(request.url).origin);
+  const page = (await response.text())
+    .replaceAll("__ORIGIN__", new URL(request.url).origin)
+    .replaceAll("__ASSET_V__", ASSET_VERSION);
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.set("content-type", "text/html; charset=utf-8");
@@ -153,7 +158,8 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     try {
-      if (url.pathname === "/" || url.pathname === "/index.html") return await rewriteHome(request, env);
+      if (url.pathname === "/" || url.pathname === "/index.html") return await rewritePage(request, env, "/index.html");
+      if (url.pathname === "/memory.html") return await rewritePage(request, env, "/memory.html");
       if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url);
       const share = url.pathname.match(/^\/r\/([0-9]{5})\/?$/);
       if (share) {
@@ -165,7 +171,7 @@ export default {
           heroine,
           origin,
           image,
-          portrait: `${origin}/img/bt_img/${heroine.id}.webp`,
+          portrait: withAssetVersion(`${origin}/img/bt_img/${heroine.id}.webp`),
         }));
       }
       return env.ASSETS.fetch(request);
