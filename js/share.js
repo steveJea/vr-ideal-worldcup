@@ -1,3 +1,4 @@
+import { withAssetVersion } from "./asset-version.js";
 export function siteOrigin() {
   const configured = String(window.VR_CONFIG?.publicOrigin || "").replace(/\/$/, "");
   if (/^https?:\/\//i.test(configured)) return configured;
@@ -14,11 +15,11 @@ export function resultUrl(id) {
 }
 
 export function portraitUrl(id) {
-  return `img/bt_img/${id}.webp`;
+  return withAssetVersion(`img/bt_img/${id}.webp`);
 }
 
 export function ogImageUrl(id) {
-  return `${siteOrigin()}/img/og/${id}.jpg`;
+  return withAssetVersion(`${siteOrigin()}/img/og/${id}.jpg`);
 }
 
 export function shareTitle(name) {

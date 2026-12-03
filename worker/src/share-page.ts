@@ -1,4 +1,5 @@
 import { attributeLabel, classLabel, factList, gradeLabel } from "../../js/labels.js";
+import { withAssetVersion } from "../../js/asset-version.js";
 
 export interface ShareHeroine {
   id: string;
@@ -70,7 +71,7 @@ export function renderSharePage(input: {
   <meta name="twitter:description" content="${description}">
   <meta name="twitter:image" content="${escapeHtml(image)}">
   <link rel="icon" href="${origin}/favicon.png" type="image/png">
-  <link rel="stylesheet" href="${origin}/css/app.css?v=3">
+  <link rel="stylesheet" href="${withAssetVersion(origin + "/css/app.css")}">
 </head>
 <body class="share-page">
   <main class="share">
@@ -94,7 +95,7 @@ export function renderMissingPage(origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>결과를 찾지 못했습니다</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="${origin}/css/app.css?v=3">
+  <link rel="stylesheet" href="${withAssetVersion(origin + "/css/app.css")}">
 </head>
 <body>
   <main class="share">
