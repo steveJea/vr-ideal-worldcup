@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://wcup.mbbs.kr/sitemap.xml
+
+#DaumWebMasterTool:a24addd467f1118c8dcd53e876724676fcd994b252781cb9464352c0b6ba9392:1kNYC9tT1d+z9+cZN4i42A==
